@@ -1,0 +1,84 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="PyPackageRequirementsInspection" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredPackages">
+        <list>
+          <option value="torch" />
+          <option value="torchvision" />
+          <option value="torchaudio" />
+          <option value="transformers" />
+          <option value="accelerate" />
+          <option value="sentencepiece" />
+          <option value="safetensors" />
+          <option value="pillow" />
+          <option value="pymupdf" />
+          <option value="numpy" />
+          <option value="scikit-learn" />
+          <option value="langchain" />
+          <option value="langchain-core" />
+          <option value="langchain-community" />
+          <option value="langchain-text-splitters" />
+          <option value="faiss-cpu" />
+          <option value="python-dotenv" />
+          <option value="tqdm" />
+          <option value="langchain-openai" />
+          <option value="openai" />
+          <option value="langchain-google-genai" />
+          <option value="google-generativeai" />
+          <option value="langchain-ollama" />
+          <option value="ollama" />
+          <option value="docling" />
+          <option value="aioice" />
+          <option value="aiortc" />
+          <option value="av" />
+          <option value="brotli" />
+          <option value="cryptography" />
+          <option value="dnspython" />
+          <option value="fastapi" />
+          <option value="filelock" />
+          <option value="fsspec" />
+          <option value="google-crc32c" />
+          <option value="gradio" />
+          <option value="gradio_client" />
+          <option value="groovy" />
+          <option value="grpcio" />
+          <option value="h2" />
+          <option value="hf-gradio" />
+          <option value="hf-xet" />
+          <option value="hpack" />
+          <option value="httpcore" />
+          <option value="httpx" />
+          <option value="huggingface_hub" />
+          <option value="hyperframe" />
+          <option value="ifaddr" />
+          <option value="jax" />
+          <option value="jaxlib" />
+          <option value="markdown-it-py" />
+          <option value="matplotlib" />
+          <option value="mdurl" />
+          <option value="mediapipe" />
+          <option value="opencv-contrib-python" />
+          <option value="orjson" />
+          <option value="portalocker" />
+          <option value="pydub" />
+          <option value="pyee" />
+          <option value="Pygments" />
+          <option value="pylibsrtp" />
+          <option value="pyOpenSSL" />
+          <option value="pytz" />
+          <option value="PyYAML" />
+          <option value="qdrant-client" />
+          <option value="rich" />
+          <option value="safehttpx" />
+          <option value="semantic-version" />
+          <option value="shellingham" />
+          <option value="starlette" />
+          <option value="streamlit-webrtc" />
+          <option value="tomlkit" />
+          <option value="typer" />
+        </list>
+      </option>
+    </inspection_tool>
+  </profile>
+</component>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>GateKeeper AI — Kiosk Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #131a22;
+    --border: #223040;
+    --text: #e7edf3;
+    --muted: #7c8ba1;
+    --accent: #4fd1c5;
+    --warn: #f5a623;
+    --danger: #ef4444;
+    --good: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at top, #16202b, var(--bg));
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .kiosk {
+    width: 420px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  h1 {
+    font-size: 18px;
+    margin: 0 0 2px;
+    letter-spacing: 0.5px;
+  }
+  .tagline {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 16px;
+  }
+  video, canvas {
+    width: 100%;
+    border-radius: 10px;
+    background: #000;
+  }
+  canvas { display: none; }
+  .video-wrap { position: relative; }
+  .badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid var(--border);
+  }
+  input {
+    width: 100%;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0e151c;
+    color: var(--text);
+    font-size: 14px;
+  }
+  .status {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    border: 1px solid var(--border);
+    background: #0e151c;
+  }
+  .status.waiting { border-color: var(--muted); }
+  .status.progress { border-color: var(--warn); }
+  .status.denied { border-color: var(--danger); }
+  .status.granted { border-color: var(--good); box-shadow: 0 0 0 1px var(--good) inset; }
+  .state-line {
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    margin-bottom: 3px;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  footer {
+    margin-top: 14px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <div class="kiosk">
+    <h1>🛡 GateKeeper AI</h1>
+    <div class="tagline">Contactless multi-factor identity verification</div>
+
+    <div class="video-wrap">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="badge" id="pollBadge">idle</div>
+    </div>
+    <canvas id="canvas"></canvas>
+
+    <input id="memberId" type="text" placeholder="Enter member ID (e.g. 1042)" />
+
+    <div class="status waiting" id="status">
+      <div class="state-line" id="stateLine">Enter a member ID to begin</div>
+      <div id="message">Camera will start scanning automatically.</div>
+      <div class="meta">
+        <span id="scoreMeta">score: —</span>
+        <span id="latencyMeta">—</span>
+      </div>
+    </div>
+
+    <footer>POST /verify every 1.5s · GET /logs/recent for the audit trail</footer>
+  </div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const statusBox = document.getElementById('status');
+const stateLine = document.getElementById('stateLine');
+const messageEl = document.getElementById('message');
+const scoreMeta = document.getElementById('scoreMeta');
+const latencyMeta = document.getElementById('latencyMeta');
+const memberIdInput = document.getElementById('memberId');
+const pollBadge = document.getElementById('pollBadge');
+
+let polling = false;
+
+navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+  .then(stream => { video.srcObject = stream; })
+  .catch(err => {
+    stateLine.textContent = 'Camera access denied';
+    messageEl.textContent = err.message;
+  });
+
+function paintStatus(state, message, score, latencyMs) {
+  statusBox.className = 'status';
+  if (state === 'ACCESS_GRANTED') statusBox.classList.add('granted');
+  else if (state === 'FACE_MISMATCH' || (state === 'LIVENESS_FAILED' && message.includes('screen'))) statusBox.classList.add('denied');
+  else if (state === 'WAITING' || state === 'UNKNOWN_MEMBER') statusBox.classList.add('waiting');
+  else statusBox.classList.add('progress');
+
+  stateLine.textContent = state.replaceAll('_', ' ');
+  messageEl.textContent = message;
+  scoreMeta.textContent = 'score: ' + (score !== undefined ? score.toFixed(3) : '—');
+  latencyMeta.textContent = latencyMs ? latencyMs.toFixed(0) + ' ms' : '—';
+}
+
+async function captureAndVerify() {
+  const memberId = memberIdInput.value.trim();
+  if (!memberId || video.readyState < 2) return;
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+
+  canvas.toBlob(async (blob) => {
+    const form = new FormData();
+    form.append('file', blob, 'frame.jpg');
+    form.append('member_id', memberId);
+
+    const start = performance.now();
+    try {
+      pollBadge.textContent = 'scanning…';
+      const res = await fetch('/verify', { method: 'POST', body: form });
+      const data = await res.json();
+      const latency = performance.now() - start;
+      paintStatus(data.state, data.message, data.score, latency);
+      pollBadge.textContent = data.granted ? 'granted ✓' : 'scanning…';
+    } catch (e) {
+      paintStatus('OFFLINE', 'Could not reach GateKeeper backend.', undefined, undefined);
+      pollBadge.textContent = 'offline';
+    }
+  }, 'image/jpeg', 0.85);
+}
+
+setInterval(captureAndVerify, 1500);
+</script>
+</body>
+</html>

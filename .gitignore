@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+logs/*.log
+data/*.db
+enrolled_members/*/
+!enrolled_members/README.md
+.venv/
